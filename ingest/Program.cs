@@ -1,7 +1,7 @@
 ﻿// ARCL Hybrid Chatbot — Phase 1 ingestion tool.
 //
 // Fetches one rulebook page (Men's / Women's / Youth), splits it into chunks by
-// section header, and upserts those chunks into dbo.rule_chunks (see ../sql/001_schema.sql).
+// section header, and upserts those chunks into dbo.rule_chunks (see ../database/Table/dbo.rule_chunks.Table.sql).
 //
 // Targets SQL Server 2025 and its native VECTOR type via Microsoft.Data.SqlClient's
 // SqlVector<float> (requires client v10+).

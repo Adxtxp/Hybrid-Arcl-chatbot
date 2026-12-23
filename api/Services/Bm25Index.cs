@@ -5,7 +5,7 @@ namespace Arcl.Api.Services;
 /// <summary>
 /// Okapi BM25 over one league's rule chunks, held in memory. This is the keyword half of hybrid
 /// retrieval — it replaces the LIKE-count fallback that stood in for full-text search, which was
-/// never installed on this SQL Server instance (see sql/001_schema.sql). At this corpus size (a
+/// never installed on this SQL Server instance (see database/Table/dbo.rule_chunks.Table.sql). At this corpus size (a
 /// few hundred chunks across all three leagues) an in-process index is both simpler and faster
 /// than a round trip to CONTAINSTABLE, and it doesn't depend on an optional SQL Server feature.
 ///

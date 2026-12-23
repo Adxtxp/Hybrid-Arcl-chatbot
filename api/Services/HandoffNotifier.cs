@@ -6,7 +6,7 @@ using Arcl.Api.Models;
 namespace Arcl.Api.Services;
 
 /// <summary>
-/// Emails the admins about each contact-admin request (sql/010_handoff_email_delivery.sql).
+/// Emails the admins about each contact-admin request (database/Table/dbo.handoff_requests.Table.sql).
 /// The endpoint calls <see cref="SendAsync"/> right after saving a request; this service also
 /// sweeps every minute for requests still unsent — the API restarted mid-send, Gmail was briefly
 /// down — so an email is only ever delayed, never lost. A request is "claimed" before sending so

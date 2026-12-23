@@ -32,11 +32,19 @@ Use a database name that isn't the website's own database; `arcl_chatbot` is use
 
 ## 3. Create the database (one time)
 
+The table scripts live in the ARCL `database` folder (one file per object, like the website's own
+scripts: `Table\`, `Table\Indexes\`, `domain data\`, `scripts\`). In the SVN checkout it sits next
+to `ARCL-chatbot`. `scripts\Chatbot - create tables.sql` runs them all in the right order. It's
+safe to re-run: on an existing chatbot database it only adds whatever is missing.
+
 ```powershell
-$S = "localhost"          # your SQL Server instance
-$D = "arcl_chatbot"
+$S  = "localhost"          # your SQL Server instance
+$D  = "arcl_chatbot"
+$DB = "..\database"        # the ARCL database folder (run these from inside ARCL-chatbot)
 sqlcmd -S $S -Q "CREATE DATABASE $D"
-sqlcmd -S $S -d $D -I -i sql\001_schema.sql
+Push-Location $DB
+sqlcmd -S $S -d $D -I -b -i "scripts\Chatbot - create tables.sql"
+Pop-Location
 ```
 
 ## 4. Load the rulebooks and FAQ (one time, ~10 minutes)
@@ -55,12 +63,13 @@ dotnet run -- --league youth  --url https://arcl.org/Pages/Content/FAQ.aspx --an
 cd ..
 ```
 
-Then the remaining database scripts, **in this order** (003 needs the rulebooks loaded first):
+Then seed the decision trees (they look up rulebook sections, so this must come after the load
+above). Step 4 started a new PowerShell window, so set `$S`, `$D` and `$DB` again first, as in step 3:
 
 ```powershell
-foreach ($f in "003_seed_decision_trees","005_admin_review_tracking","006_team_ranking","007_token_tracking","008_phase2_hardening","009_phase3_operations","010_handoff_email_delivery") {
-  sqlcmd -S $S -d $D -I -i "sql\$f.sql"
-}
+Push-Location $DB
+sqlcmd -S $S -d $D -I -b -i "domain data\decision_tree_nodes table data.sql"
+Pop-Location
 ```
 
 ## 5. Copy the web files and download the re-ranker (one time)

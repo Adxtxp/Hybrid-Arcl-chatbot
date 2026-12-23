@@ -2,8 +2,8 @@
 
 Everything below targets **SQL Server 2025**, using its native `VECTOR` type and `VECTOR_DISTANCE`
 (both GA) instead of a separate vector database — the organization already runs and manages SQL
-Server through SSMS, so this keeps the whole system in that one instance. See `sql/001_schema.sql`
-for the reasoning on exact vs. approximate vector search.
+Server through SSMS, so this keeps the whole system in that one instance. See
+`database/Table/dbo.rule_chunks.Table.sql` for the reasoning on exact vs. approximate vector search.
 
 **None of this has been compiled or run.** There's no .NET SDK in the sandbox this was written in,
 so treat it as a strong first draft to review and build, not finished software — especially the
@@ -13,13 +13,16 @@ current docs but worth a compile-and-smoke-test pass before anything touches rea
 ## Layout
 
 ```
-sql/       001_schema.sql                  — core tables (Phase 1)
-           003_seed_decision_trees.sql     — bad_weather + no_show decision trees, all 3 leagues
-           004_dashboards.sql              — admin/telemetry queries (Phase 5), now also served by
+database/  one file per object, same layout as the ARCL website's database folder (in the SVN
+           checkout these files live in that folder, next to ARCL-chatbot). The tables go in
+           the chatbot's own database, not the website's:
+           Table/dbo.<table>.Table.sql     — each table's full definition; re-runnable, and adds any
+                                              columns an older database is missing
+           Table/Indexes/<table>.Indexes.sql — that table's indexes
+           domain data/decision_tree_nodes table data.sql — bad_weather + no_show decision trees
+           scripts/Chatbot - create tables.sql — runs all table + index scripts in order (sqlcmd :r)
+           scripts/Chatbot dashboard queries.sql — admin/telemetry queries, also served by
                                               GET /api/admin/summary and /review-queue
-           005_admin_review_tracking.sql   — reviewed_at/admin_note columns for the review queue
-           006_team_ranking.sql            — pending_team_ranking flag for the "which team?" flow
-           007_token_tracking.sql          — prompt_tokens/completion_tokens on conversation_log
 ingest/    C# console app — scrapes a rulebook page into rule_chunks (Phase 1)
 api/       ArclChatbot.Api — ASP.NET Core backend (Phase 2, + Phase 5 telemetry + admin API +
            live team ranking lookup, TeamRankingService.cs)
@@ -35,8 +38,10 @@ eval/      C# console app — runs test-questions.json against the API and score
 ## Running order
 
 ```bash
-# 1. Schema
-sqlcmd -S <server> -d arcl -i sql/001_schema.sql
+# 1. Schema — every chatbot table and index, in dependency order. Re-runnable: on an existing
+#    database it only adds what's missing. -I is required (QUOTED_IDENTIFIER ON, filtered indexes).
+#    Run from the database folder, since the runner's :r paths are relative to it.
+(cd database && sqlcmd -S <server> -d arcl -I -b -i "scripts/Chatbot - create tables.sql")
 
 # 2. Ingest all three rulebooks (see ingest/README notes below — check the "anchors not found" output!)
 export ARCL_DB_CONNECTION="Server=<server>;Database=arcl;Integrated Security=true;Encrypt=true;TrustServerCertificate=true;"
@@ -56,31 +61,11 @@ dotnet run -- --league youth  --url https://arcl.org/Pages/Content/FAQ.aspx --an
 cd ..
 
 # 3. Seed the decision trees (needs rule_chunks populated first, for SourceChunkID lookups)
-sqlcmd -S <server> -d arcl -i sql/003_seed_decision_trees.sql
+(cd database && sqlcmd -S <server> -d arcl -I -b -i "domain data/decision_tree_nodes table data.sql")
 
-# 3b. Add the admin review-queue tracking columns (one-time, safe to skip if already applied)
-sqlcmd -S <server> -d arcl -i sql/005_admin_review_tracking.sql
-
-# 3c. Add the team-ranking "which team?" flag (one-time, safe to skip if already applied)
-sqlcmd -S <server> -d arcl -i sql/006_team_ranking.sql
-
-# 3d. Add prompt/completion token columns (one-time, safe to skip if already applied)
-sqlcmd -S <server> -d arcl -i sql/007_token_tracking.sql
-
-# 3e. Phase 2: best_distance/confidence_tier logging + the contact-form table (one-time, re-runnable).
-#     -I is required (QUOTED_IDENTIFIER ON). The API now writes these columns on every turn.
-sqlcmd -S <server> -d arcl -I -i sql/008_phase2_hardening.sql
-
-# 3f. Download the cross-encoder re-ranker (~90 MB, pinned + hash-checked, gitignored).
+# 3b. Download the cross-encoder re-ranker (~90 MB, pinned + hash-checked, gitignored).
 #     Without it the API still runs, just without re-ranking (logged at startup).
 powershell -File scripts/download-reranker.ps1
-
-# 3g. Phase 3: alerts + content-freshness tables (one-time, re-runnable, needs -I).
-sqlcmd -S <server> -d arcl -I -i sql/009_phase3_operations.sql
-
-# 3h. Reliable contact-request emails (one-time, re-runnable, needs -I): adds the delivery
-#     tracking columns HandoffNotifier uses to retry unsent admin emails every minute.
-sqlcmd -S <server> -d arcl -I -i sql/010_handoff_email_delivery.sql
 
 # 4. Copy the frontend into the API's wwwroot (see "Serving everything from one origin" below —
 #    api/wwwroot/ is what's actually served; frontend/ is the source you edit)
@@ -108,16 +93,16 @@ dotnet run -- --api-base http://localhost:5000
 
 `frontend/admin.html` (+ `admin.js`, `admin.css`, `charts.js`) is a read-only telemetry dashboard
 and actionable review queue for whoever manages the bot day-to-day — no more SSMS required. It
-wraps six API endpoints, together covering every query in `sql/004_dashboards.sql`:
+wraps six API endpoints, together covering every query in `database/scripts/Chatbot dashboard queries.sql`:
 
 - `GET /api/admin/summary` — the last-7-days totals (query #6, extended with prompt/completion
-  token sums from `sql/007_token_tracking.sql`), a 14-day daily-activity trend (queries, tokens,
+  token sums from `database/Table/dbo.conversation_log.Table.sql`), a 14-day daily-activity trend (queries, tokens,
   cost, and 👍/👎 feedback per day — richer than query #4, which only has cost), and query volume
   by league (query #1).
 - `GET /api/admin/review-queue` — every `human_handoff` route plus every thumbs-down, i.e. exactly
   query #2, but not windowed to 7 days (this is the ongoing ticket queue, not a weekly snapshot).
 - `POST /api/admin/review-queue/{logId}/review` — marks a row reviewed with an optional note
-  (`sql/005_admin_review_tracking.sql`'s `reviewed_at`/`admin_note` columns), so the queue is a
+  (the `reviewed_at`/`admin_note` columns in `database/Table/dbo.conversation_log.Table.sql`), so the queue is a
   real lightweight ticket list instead of a raw SELECT nobody acts on.
 - `GET /api/admin/decision-tree-dropoff` — query #3: sessions that started a decision tree (rain,
   no-show) and have sat idle mid-tree for over an hour — a real visitor who didn't get an answer.
@@ -369,7 +354,7 @@ only live per-division pages. Since the chat has no team identity/auth, the bot 
 team is asking, so `IntentClassifier.cs` detects a ranking/standing question generically (it can't
 reliably pull a team name out of arbitrary phrasing — arcl.org's own team directory has names like
 "1", "8", and "A Few Good Men") and always asks a clarifying "which team?" first. The session
-remembers it's waiting (`session_state.pending_team_ranking`, `sql/006_team_ranking.sql`) and
+remembers it's waiting (`session_state.pending_team_ranking`, `database/Table/dbo.session_state.Table.sql`) and
 treats the visitor's *next* message, verbatim, as the team name, live-fetching
 `Pages/UI/TeamHistory.aspx?team_name=X` (public, no login) and reading its last table row (most
 recent season = current, live, in-progress standing — confirmed directly against a real team mid-
@@ -382,7 +367,7 @@ classification on the "team name" reply first and bailing out of the pending sta
 matches something else) if this comes up in practice.
 
 **Starter / needs expansion, clearly marked in each file:**
-- **Decision trees:** `bad_weather` and `no_show` are both built (`sql/003_seed_decision_trees.sql`),
+- **Decision trees:** `bad_weather` and `no_show` are both built (`database/domain data/decision_tree_nodes table data.sql`),
   for all three leagues. `tie_breaking` is already wired into the classifier
   (`api/Services/IntentClassifier.cs`) but has no tree yet — until one exists, those questions
   correctly fall back to human handoff rather than failing silently.
@@ -407,7 +392,7 @@ matches something else) if this comes up in practice.
 `api/Program.cs` wires up OpenTelemetry tracing + metrics (console exporter by default; set
 `OpenTelemetry:OtlpEndpoint` to ship to Application Insights or a self-hosted collector), a
 `/api/feedback` endpoint for the frontend's thumbs up/down, and rate limiting per client IP. The
-dashboard queries are plain SQL (`sql/004_dashboards.sql`) — now also served directly by the admin
+dashboard queries are plain SQL (`database/scripts/Chatbot dashboard queries.sql`) — now also served directly by the admin
 API + `frontend/admin.html` (see "Admin page" above), so "look at the numbers" and "work the review
 queue" no longer require SSMS. Threshold alerting (errors, cost, drift, stale content) is now
 built — see "Phase 3: operations" below. Still not built: an automated weekly-summary email.

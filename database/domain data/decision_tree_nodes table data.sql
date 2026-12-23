@@ -1,3 +1,8 @@
+/****** Data:  [dbo].[decision_tree_nodes] ******/
+-- Run after the tables exist AND ingestion has loaded dbo.rule_chunks for all three leagues
+-- (the nodes look up their source sections there). Wipes and reseeds the whole table.
+-- Formerly sql/003_seed_decision_trees.sql.
+--
 -- ARCL Hybrid Chatbot — decision trees: bad_weather, no_show.
 --
 -- Rewritten from real, verified rule text (see fetch_tree_sources.sql / fetch_womens_tail.sql

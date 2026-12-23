@@ -68,7 +68,7 @@ public sealed class SessionService
     }
 
     // ------------------------------------------------------------------ team ranking clarification
-    // "Which team?" is a real multi-turn exchange (see sql/006_team_ranking.sql) — this flag is
+    // "Which team?" is a real multi-turn exchange (see database/Table/dbo.session_state.Table.sql) — this flag is
     // what tells /api/chat to treat the visitor's NEXT message as a literal team name instead of
     // running it through the normal intent classifier.
 

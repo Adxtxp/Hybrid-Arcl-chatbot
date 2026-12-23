@@ -396,7 +396,7 @@ app.MapPost("/api/human-handoff", async (
 });
 
 // ---------------------------------------------------------------------- admin (Phase 5)
-// Read-only telemetry + an actionable review queue, wrapping sql/004_dashboards.sql's queries —
+// Read-only telemetry + an actionable review queue, wrapping database/scripts/Chatbot dashboard queries.sql's queries —
 // see frontend/admin.html. All routes require X-Admin-Key (checked by the middleware above).
 
 app.MapGet("/api/admin/summary", async (AdminService admin, CancellationToken ct) =>

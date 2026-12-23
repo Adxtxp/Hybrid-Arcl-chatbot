@@ -104,7 +104,7 @@ public sealed class ChatOrchestrator
 
         // A prior turn asked "which team?" — this message IS the team name, verbatim, regardless of
         // what it looks like. Cleared immediately so a lookup failure can't leave the session stuck
-        // waiting forever. See sql/006_team_ranking.sql for why this can't be parsed out of the
+        // waiting forever. See database/Table/dbo.session_state.Table.sql for why this can't be parsed out of the
         // original question instead.
         if (await _sessions.GetPendingTeamRankingAsync(req.SessionId, ct))
         {

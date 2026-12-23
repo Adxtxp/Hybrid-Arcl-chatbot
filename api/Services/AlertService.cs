@@ -6,7 +6,7 @@ public sealed record AlertItem(long AlertId, string AlertKey, string Severity, s
     string? EmailError, DateTime CreatedAt);
 
 /// <summary>
-/// Raises alerts: records each one in dbo.alerts (sql/009), then emails the admins. Recorded
+/// Raises alerts: records each one in dbo.alerts (database/Table/dbo.alerts.Table.sql), then emails the admins. Recorded
 /// first, emailed second — if the email fails, the alert still shows on the admin page banner
 /// with the error next to it, so a broken mail setup can't hide a real problem.
 ///

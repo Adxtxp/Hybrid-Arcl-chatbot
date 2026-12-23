@@ -21,7 +21,7 @@ public sealed record RetrievalResult(IReadOnlyList<RetrievedChunk> Chunks, doubl
 /// of the query date (the "context wall" from the blueprint — it runs on every call, not just when
 /// a request happens to look ambiguous):
 ///
-///   1. Semantic: SQL Server 2025's native VECTOR_DISTANCE, exact search (see sql/001_schema.sql
+///   1. Semantic: SQL Server 2025's native VECTOR_DISTANCE, exact search (see database/Table/dbo.rule_chunks.Table.sql
 ///      for why exact rather than the preview approximate index). Computed for every chunk in the
 ///      league — a few hundred rows at most — so every candidate has a real distance, not a
 ///      placeholder.

@@ -18,9 +18,9 @@ public sealed record IntentResult(IntentRoute Route, string? DecisionTreeTopic, 
 /// deterministic routing exists to save.
 ///
 /// Add a topic here + a matching root node (topic column on decision_tree_nodes, see
-/// sql/001_schema.sql) whenever a new rule area needs strict step-by-step navigation instead of
+/// database/Table/dbo.decision_tree_nodes.Table.sql) whenever a new rule area needs strict step-by-step navigation instead of
 /// free-text FAQ answering. Only "bad_weather" ships with a seeded decision tree right now (see
-/// sql/003_seed_decision_trees.sql) — the others below are wired into the classifier but will
+/// database/domain data/decision_tree_nodes table data.sql) — the others below are wired into the classifier but will
 /// fall through to human handoff until someone builds their trees too.
 /// </summary>
 public sealed class IntentClassifier

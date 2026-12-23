@@ -6,7 +6,7 @@ namespace Arcl.Api.Services;
 /// <summary>
 /// Writes every turn to conversation_log (+ the retrieved-chunks junction table). This one table
 /// is what Phase 4's evaluation pipeline and Phase 5's telemetry dashboards both read from — see
-/// sql/004_dashboards.sql for the queries built on top of it.
+/// database/scripts/Chatbot dashboard queries.sql for the queries built on top of it.
 /// </summary>
 public sealed class ConversationLogger
 {
@@ -37,7 +37,7 @@ public sealed class ConversationLogger
         await using var conn = new SqlConnection(_connectionString);
         await conn.OpenAsync(ct);
 
-        // best_distance/confidence_tier/output_filtered: sql/008_phase2_hardening.sql.
+        // best_distance/confidence_tier/output_filtered: database/Table/dbo.conversation_log.Table.sql.
         await using var insertCmd = new SqlCommand(
             """
             INSERT INTO dbo.conversation_log
@@ -134,7 +134,7 @@ public sealed class ConversationLogger
         return turns;
     }
 
-    /// <summary>The contact-admin form submission (sql/008_phase2_hardening.sql), linked to the
+    /// <summary>The contact-admin form submission (database/Table/dbo.handoff_requests.Table.sql), linked to the
     /// conversation_log row for the same request. consentText is the exact wording shown.
     /// Returns the new request_id.</summary>
     public async Task<long> LogHandoffRequestAsync(

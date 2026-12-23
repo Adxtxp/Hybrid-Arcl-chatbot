@@ -34,7 +34,7 @@
     "question": "The other team didn't show up to our match, what's the fine?",
     "expectedRoute": "decision_tree",
     "expectedSectionNumbers": [],
-    "notes": "Classifier recognizes this as a no_show topic, and sql/003_seed_decision_trees.sql now seeds a no_show tree — should route into the tree, not human handoff."
+    "notes": "Classifier recognizes this as a no_show topic, and database/domain data/decision_tree_nodes table data.sql now seeds a no_show tree — should route into the tree, not human handoff."
   },
   {
     "id": "mens-05",

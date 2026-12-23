@@ -5,8 +5,8 @@ namespace Arcl.Api.Services;
 
 /// <summary>
 /// Read (and one write) side of the admin surface — wraps the same queries as
-/// sql/004_dashboards.sql, plus marking a review-queue row as looked at (sql/
-/// 005_admin_review_tracking.sql). No new tables: conversation_log is still the one place both
+/// database/scripts/Chatbot dashboard queries.sql, plus marking a review-queue row as looked at (reviewed_at/admin_note in
+/// database/Table/dbo.conversation_log.Table.sql). No new tables: conversation_log is still the one place both
 /// the eval pipeline (Phase 4) and this admin view (Phase 5) read/write, same as ConversationLogger.
 /// </summary>
 public sealed class AdminService
@@ -25,8 +25,8 @@ public sealed class AdminService
         await using var conn = new SqlConnection(_connectionString);
         await conn.OpenAsync(ct);
 
-        // sql/004_dashboards.sql query #6 — weekly totals, extended with prompt/completion token
-        // sums (sql/007_token_tracking.sql).
+        // database/scripts/Chatbot dashboard queries.sql query #6 — weekly totals, extended with prompt/completion token
+        // sums (database/Table/dbo.conversation_log.Table.sql).
         int totalQueries = 0, faqQueries = 0, decisionTreeQueries = 0, humanHandoffQueries = 0,
             thumbsUpCount = 0, thumbsDownCount = 0;
         decimal? totalCostUsd = null;
@@ -66,7 +66,7 @@ public sealed class AdminService
             }
         }
 
-        // Richer than sql/004_dashboards.sql query #4: adds tokens and thumbs up/down per day
+        // Richer than database/scripts/Chatbot dashboard queries.sql query #4: adds tokens and thumbs up/down per day
         // (that query only has cost) since none of the 6 numbered queries combine all of those,
         // and the admin page wants one activity table, not three near-duplicates. Capped to 14
         // days (vs. that query's unbounded history) since this feeds a small page table, not a
@@ -105,7 +105,7 @@ public sealed class AdminService
             }
         }
 
-        // sql/004_dashboards.sql query #1 — query volume by league, last 7 days.
+        // database/scripts/Chatbot dashboard queries.sql query #1 — query volume by league, last 7 days.
         var queryVolumeByLeague = new List<LeagueQueryVolume>();
         await using (var cmd = new SqlCommand(
             """
@@ -137,7 +137,7 @@ public sealed class AdminService
             dailyActivity, queryVolumeByLeague);
     }
 
-    // sql/004_dashboards.sql query #2 — every human_handoff route plus every thumbs-down, joined
+    // database/scripts/Chatbot dashboard queries.sql query #2 — every human_handoff route plus every thumbs-down, joined
     // with the reviewed_at/admin_note tracking columns. Not windowed to the last 7 days like the
     // raw dashboard query — the admin page is the ongoing ticket queue, not a weekly snapshot, so
     // an unreviewed item from three weeks ago should still show up.
@@ -154,7 +154,7 @@ public sealed class AdminService
                 hr.contact_name, hr.contact_email
             FROM dbo.conversation_log cl
             JOIN dbo.session_state s ON s.session_id = cl.session_id
-            LEFT JOIN dbo.handoff_requests hr ON hr.log_id = cl.log_id -- sql/008: contact-form submissions
+            LEFT JOIN dbo.handoff_requests hr ON hr.log_id = cl.log_id -- dbo.handoff_requests: contact-form submissions
             WHERE cl.route_path = 'human_handoff' OR cl.user_feedback = 0
             ORDER BY cl.created_at DESC
             """, conn);
@@ -195,7 +195,7 @@ public sealed class AdminService
             throw new KeyNotFoundException($"No conversation_log row with log_id {logId}.");
     }
 
-    // sql/004_dashboards.sql query #3 — sessions that entered a decision tree and have sat idle
+    // database/scripts/Chatbot dashboard queries.sql query #3 — sessions that entered a decision tree and have sat idle
     // mid-tree for over an hour: a real visitor who asked a rain/no-show question and never got
     // an answer, not just an abstract number.
     public async Task<IReadOnlyList<DecisionTreeDropoffItem>> GetDecisionTreeDropoffAsync(CancellationToken ct = default)
@@ -227,7 +227,7 @@ public sealed class AdminService
         return items;
     }
 
-    // sql/004_dashboards.sql query #5 — the rule sections retrieval pulls most often (last 30
+    // database/scripts/Chatbot dashboard queries.sql query #5 — the rule sections retrieval pulls most often (last 30
     // days): what people are actually asking about, useful for prioritizing which topics need a
     // decision tree, a clearer rulebook section, or (per the FAQ-Fees/mens-23 work) a content fix.
     public async Task<IReadOnlyList<TopChunkItem>> GetTopChunksAsync(CancellationToken ct = default)

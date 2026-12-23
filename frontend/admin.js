@@ -603,7 +603,7 @@ function renderReviewQueue(items) {
     appendCell(tr, new Date(item.createdAt).toLocaleString());
     appendCell(tr, item.league ?? "—");
     const routeCell = appendCell(tr, item.routePath);
-    // Contact-form submissions (sql/008_phase2_hardening.sql) — who to reply to. Shown under the
+    // Contact-form submissions (database/Table/dbo.handoff_requests.Table.sql) — who to reply to. Shown under the
     // route rather than in the query cell, which is line-clamped.
     if (item.contactEmail) {
       const contact = document.createElement("div");

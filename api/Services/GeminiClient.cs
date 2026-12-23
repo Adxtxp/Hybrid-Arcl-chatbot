@@ -21,7 +21,7 @@ public sealed record FaqUsage(int PromptTokens, int CompletionTokens, decimal Es
 
 /// <summary>
 /// Wraps the two Gemini calls this system needs: embeddings (shared with the Phase 1 ingestion
-/// tool — keep the model name and dimension in sync with sql/001_schema.sql's VECTOR(768)) and
+/// tool — keep the model name and dimension in sync with database/Table/dbo.rule_chunks.Table.sql's VECTOR(768)) and
 /// streamed chat completion for FAQ answers.
 ///
 /// VERIFY before relying on this in production: model names, pricing, and the exact request/

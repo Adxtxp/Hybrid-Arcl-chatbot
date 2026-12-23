@@ -193,7 +193,7 @@ internal static class Program
         Console.WriteLine($"Avg. latency:       {avgLatency:F0} ms");
         Console.WriteLine();
         Console.WriteLine("Cost and correctness-rubric scoring are NOT computed here: cost lives in conversation_log.token_cost_usd");
-        Console.WriteLine("(query it directly — see sql/004_dashboards.sql), and correctness needs the human pass described above.");
+        Console.WriteLine("(query it directly — see database/scripts/Chatbot dashboard queries.sql), and correctness needs the human pass described above.");
         return (routeAccuracy, avgRecall);
     }
 }

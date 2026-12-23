@@ -83,7 +83,7 @@ public sealed class DecisionTreeService
         // auditability requirement as FAQ answers, just without an LLM in the loop.
         await ClearSessionNodeAsync(conn, sessionId, ct);
         var citation = node.SourceChunkId is Guid chunkId ? await LoadCitationAsync(conn, chunkId, ct) : null;
-        // Seeded answer text uses a {{SupportContact}} placeholder (see sql/003_seed_decision_trees.sql)
+        // Seeded answer text uses a {{SupportContact}} placeholder (see database/domain data/decision_tree_nodes table data.sql)
         // rather than hardcoding the email directly in the SQL data, so there's one source of truth.
         var message = (chosen.Answer ?? "No further guidance is available for that answer — please contact human support.")
             .Replace("{{SupportContact}}", _supportContact);

@@ -1,3 +1,7 @@
+/****** Script:  ARCL chatbot dashboard / admin review queries ******/
+-- Plain SELECTs for SSMS or any reporting tool; the admin dashboard (api/Services/AdminService.cs)
+-- runs extended versions of these. Read-only. Formerly sql/004_dashboards.sql.
+--
 -- ARCL Hybrid Chatbot — Phase 5 telemetry & admin review queries.
 -- These all read conversation_log (+ conversation_log_retrieved_chunks), the same table Phase 4's
 -- evaluation pipeline writes to via the API — one table, two purposes, as designed in Phase 1.

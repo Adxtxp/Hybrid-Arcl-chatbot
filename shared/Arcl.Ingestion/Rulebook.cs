@@ -519,7 +519,7 @@ public sealed class GeminiEmbedder
 {
     private readonly HttpClient _http = new();
     private readonly string _apiKey;
-    private const string Model = "gemini-embedding-2"; // matches Api/Services/GeminiClient.cs and sql/001_schema.sql
+    private const string Model = "gemini-embedding-2"; // matches Api/Services/GeminiClient.cs and database/Table/dbo.rule_chunks.Table.sql
     private const int OutputDimensionality = 768;       // must match the VECTOR(768) column — gemini-embedding-2 supports 128-3072
 
     public GeminiEmbedder(string apiKey) => _apiKey = apiKey;
